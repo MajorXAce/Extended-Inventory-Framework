@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "majorxace.extended-inventory-framework",
+  "name": "Extended Inventory Framework",
+  "version": "0.1.0",
+  "description": "Lets other mods add inventory slots. Install only if a mod requires it. Extended Utility Belt already includes this framework.",
+  "gameplay": true,
+  "live": false,
+  "code": {
+    "dll": "eif-standalone.dll",
+    "sdk": 20,
+    "game": "25480438",
+    "prebuilt": true
+  },
+  "icon": "icon.png"
+}
