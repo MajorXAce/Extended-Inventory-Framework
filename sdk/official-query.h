@@ -1,4 +1,4 @@
-/* Private contract candidate. Call during the client's first boot callback. */
+/* Part of eif.h: finds the running copy of EIF. You do not need to edit or include this file yourself. */
 #pragma once
 #include <stddef.h>
 #include <string.h>

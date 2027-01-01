@@ -1,27 +1,102 @@
-# Add inventory slots with EIF V1
+# Add your own weapon slots
 
-Start with [the three-slot example](example/slots.c). It registers Anti-Tank, Railgun and Recoilless slots. The Anti-Tank slot accepts two weapons but uses only one slot. The example provides no input binding or equipment wheel.
+Use Extended Inventory Framework (EIF) to add extra weapon slots to Helldivers 2. You start from a working example and change a short list. You don't need to know how to program, and you don't need Visual Studio. HellForge builds the mod for you.
 
-## Register your slots
+Start with the [simple-slots](examples/simple-slots) example. It's a complete mod that adds three slots.
 
-1. Give your HellForge mod its own stable ID. Build the example with the public EIF V1 headers and the HellForge SDK 20 headers. Keep the V1 headers together so the helper can find the provider.
-2. Edit the static array in the example. Give each slot a permanent `.name` unique within your mod and a readable `.label`. Each field holds 1 to 31 bytes before the terminating zero.
-3. Set `.accepts` to 1–16 distinct weapon IDs from `hellforge_content.h`. For the C4 detonator use `EIF_WEAPON_C4`. The C4 backpack is a different item. Use `EIF_WEAPON_SOLO_SILO` for the designator.
-4. Keep `EIF_MOD(slots)` if the example supplies your entry point. If you already have `hellforge_mod_init`, call `EIF_ADD_SLOTS(hf, mod, slots)` inside it instead. Pass the array itself and keep it alive through startup.
-5. Enable your mod with standalone EIF or a compatible Extended Utility Belt installation. Check your mod’s log for `EIF accepted 3 slot(s)` when using the unchanged example. A zero return from the initialization helper means registration was scheduled. The log confirms whether EIF accepted the list.
+**Before you start:** EIF 0.1.0 doesn't add a key for your slots. Weapons can go into the example's slots, but the example has no key to draw them. To let players draw them, your mod needs its own key and some code. See [For programmers](#for-programmers). A simpler way to add keys is planned.
 
-## Budget for other mods
+## What you need
 
-All mods share **16 carried slots**. Each mod submits one list. If only two slots remain, a three-slot request fails as a whole. EIF reserves a separate temporary entry for Samples. The 16 weapon IDs allowed in each slot describe what fits in that slot.
+- HellForge 0.5
+- Extended Inventory Framework 0.1.0 or newer, **or** Extended Utility Belt 0.9.0 or newer. You only need one.
+- A text editor, such as Notepad
 
-The shared limit and overflow behavior were checked offline. The three-slot example was tested in game. Test the combinations you plan to support, especially in multiplayer.
+## Make your mod
 
-## Draw a weapon
+1. In HellForge, open the **MODS** page and choose **Open mods folder**.
+2. Copy the example's whole folder into the mods folder. Rename the folder to suit your mod.
+3. Open `hellforge-mod.json` and change `id`, `name` and `description`. The ID looks like `yourname.my-mod`, in lowercase. Don't change it after you release your mod.
+4. Open `src/slots.c` and change the slots.
+5. Turn on your mod and EIF (or Extended Utility Belt), then press **PLAY**.
 
-From your own game-thread action, call `eif_draw(hf, mod, "railgun")` for the example’s Railgun slot. Use the same mod and API handles you registered with. Handle `EIF_SLOT_NOT_READY` and `EIF_SLOT_REFUSED` without assuming a weapon was equipped. Your mod chooses the input.
+HellForge builds your mod when the game starts. The first time, it also downloads the tools it needs, so that start can take longer. After you change the code, save it and start the game again.
 
-## Compatibility
+Leave `eif.h`, `official-query.h` and `public-query.h` as they are. They connect your mod to EIF.
 
-V1 identifies the EIF interface. SDK 20 is the minimum HellForge API version for this consumer helper. The helper also checks the API table and required functions. A newer API must still provide those functions and have a compatible EIF provider. The release was tested on HellForge 0.5 with SDK 20. The newer API check used a simulated SDK 21 table.
+## Change a slot
 
-List the minimum EIF version you support and let players use either compatible provider. Distribute your own mod separately so players can update EIF independently.
+```c
+{
+    .name = "railgun",
+    .label = "Railgun",
+    .accepts = {HF_ENTITY_RS422_RAILGUN},
+},
+```
+
+| Setting | What to write |
+|---|---|
+| `.name` | A permanent ID that players never see. Use a different one for each slot, and don't change it after release. |
+| `.label` | The readable name. You can change it at any time. |
+| `.accepts` | Which weapons are allowed in this slot, separated by commas. |
+
+Each slot holds **one weapon at a time**. If you list several weapons in `.accepts`, the slot takes any one of them. To carry two weapons at once, add two slots.
+
+To add a slot, copy a whole block. To remove one, delete the whole block.
+
+**Finding a weapon's name:** in your HellForge folder, open `app\sdk\hellforge_content.h` and search for the weapon. Copy the name that starts with `HF_ENTITY_`. Two weapons use EIF's own names:
+
+| Weapon | Name |
+|---|---|
+| C4 detonator | `EIF_WEAPON_C4` |
+| Solo Silo remote | `EIF_WEAPON_SOLO_SILO` |
+
+**C4 and the Solo Silo:** Extended Utility Belt already has slots for both. If your mod lists them too, neither mod gets them for players who use both.
+
+**Limits:** all installed mods can add 16 slots between them. If a mod's complete list doesn't fit, EIF refuses that mod's list; earlier accepted lists remain. Separately, one slot's `.accepts` list can name up to 16 weapons. If two mods list the same weapon, neither gets it, and EIF writes that in its log.
+
+## Check that it worked
+
+After starting the game, open **CONSOLE**, choose **Open session logs**, and open the log named after your mod's ID.
+
+| What you see | What to do |
+|---|---|
+| `EIF accepted 3 slot(s)` | Your slots were added. The number matches your list. |
+| `No slots were added: EIF's slot interface is unavailable` | Check that EIF or Extended Utility Belt is enabled, restart, and consult the EIF log if it persists. |
+| `EIF refused the slots:` | Read the reason after the colon and fix your list. |
+| The mod says **DID NOT COMPILE** | Fix the **first** error only, save, and start the game again. To check for errors without starting the game, use **Build now** in the mod's **⋮** menu. |
+
+Two common build errors:
+
+| Error | Usual cause |
+|---|---|
+| `use of undeclared identifier 'HF_ENTITY_...'` | The weapon's name is misspelled. |
+| `member reference base type` or `expected` | A comma is missing at the end of the line above. |
+
+## Share your mod
+
+1. Raise `version` in `hellforge-mod.json`.
+2. In your mod's **⋮** menu, choose **Prepare for sharing**. HellForge makes a ZIP to upload.
+3. Tell players your mod needs EIF 0.1.0 or newer, or Extended Utility Belt 0.9.0 or newer. Please link to those mods instead of including them, so players can update them separately.
+
+Players don't need to build anything themselves. HellForge does it when they start the game.
+
+## When HellForge can't build a mod
+
+HellForge builds ordinary C and C++ files in the `src` folder. It can't build a mod that:
+
+- includes assembly files (`.asm`)
+- uses Visual Studio's `__try` and `__except`
+- needs its own compiler settings or build script
+
+Those mods must include a ready-made DLL and set `"prebuilt": true`. HellForge builds the example here. EIF and Extended Utility Belt are prebuilt because they use the first two items. You don't need to build either one to make your own mod.
+
+## For programmers
+
+- Already have `hellforge_mod_init`? Call `EIF_ADD_SLOTS(hf, mod, slots)` inside it instead of using `EIF_MOD(slots)`. It returns 0 when EIF will be asked. The log shows whether EIF accepted the slots.
+- Call `eif_draw(hf, mod, "railgun")` from a function you gave to `on_game_thread`.
+- The example has no key code. If you add a key, make sure it does nothing while the player is typing or in a menu.
+- Include `eif.h` in one `.c` file only, and call `eif_draw` from that file. Other files get a separate connection that always answers `EIF_SLOT_NOT_READY`.
+- EIF 0.1.0 can't tell your mod what a slot holds or when it changes.
+
+The example and the three EIF files are free to copy and change. See [LICENSE](LICENSE).

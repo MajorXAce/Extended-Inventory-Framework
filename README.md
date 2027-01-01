@@ -1,6 +1,8 @@
 # Extended Inventory Framework source
 
-This archive builds standalone EIF. To add slots to your own mod, start with the public V1 SDK and its example. The headers here reproduce the provider build.
+**Want to add weapon slots with your own mod?** Start with the [modding guide](sdk/README.md) and its example. You don't need to build EIF.
+
+The rest of this repository builds standalone EIF.
 
 ## Rebuild
 
@@ -15,7 +17,3 @@ The script checks the build inputs and compares the resulting DLL with the relea
 Expected SHA-256 for `eif-standalone.dll`
 
 `20ec3a26f0423079effb7f881edee9fa78b746b5fdb544491d3f304e31ba6b06`
-
-## For mod authors
-
-See the [public V1 SDK guide](sdk/README.md) and its three-slot example.

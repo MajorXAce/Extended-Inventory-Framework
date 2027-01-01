@@ -1,3 +1,4 @@
+/* Part of eif.h: how a mod asks EIF for its slot functions. You do not need to edit or include this file yourself. */
 #pragma once
 
 #include <stdint.h>

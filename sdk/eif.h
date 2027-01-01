@@ -1,4 +1,10 @@
-/* EIF for mod authors. You only need to write slots.c; replace this file when you update EIF. */
+/* Connects your mod to Extended Inventory Framework (EIF). You do not need to edit this file.
+ *
+ * Write your slots in your own file, as the example mod does. Each setting is explained at EifSlot below.
+ * When EIF releases a newer version of this file, replace all three: eif.h, official-query.h and public-query.h.
+ *
+ * Include eif.h in ONE .c file only, and call eif_draw from that same file. Every .c file that includes it gets its own
+ * separate connection, so eif_draw answers EIF_SLOT_NOT_READY in any file that did not add the slots. */
 #ifndef EIF_H
 #define EIF_H
 #ifndef WIN32_LEAN_AND_MEAN
@@ -17,7 +23,15 @@
 #define EIF_WEAPON_C4        0x51F50D6321F52F3Dull   /* the C4 detonator (HF_ENTITY_BMD_C4_PACK is the backpack) */
 #define EIF_WEAPON_SOLO_SILO 0xFC13460592CA79AAull   /* the Solo Silo targeting remote */
 
-/* One extra slot. New settings are only ever added at the end. */
+/* One extra slot. New settings are only ever added at the end, so your mod keeps working.
+ *
+ * .name     Required. The slot's permanent ID inside your mod, 1 to 31 bytes. Players never see it. Do not change it after
+ *           you release your mod. Each slot in your mod needs a different one.   Example: .name = "railgun"
+ * .label    Required. The readable name, 1 to 31 bytes. You can change it whenever you like.
+ *           Plain English letters are one byte each; accented and other letters use more.   Example: .label = "Railgun"
+ * .accepts  Required. Which weapons are allowed in this slot. The slot holds one weapon at a time and takes any weapon on
+ *           its list. List up to 16 different weapons for each slot; this does not limit how many slots you can add.
+ *           Find weapon names in HellForge's hellforge_content.h.   Example: .accepts = {HF_ENTITY_RS422_RAILGUN} */
 typedef struct EifSlot {
     const char* name;               /* permanent ID inside your mod. Keep it the same after release. */
     const char* label;              /* readable name, change it whenever you like. EIF logs it and gives it to the
@@ -57,7 +71,10 @@ static EifRegistration eif_client_slots;
 typedef void (*EifClientLogFn)(HfMod* mod, const char* format, ...);
 static EifClientLogFn eif_client_log;
 
-/* Draw what one of your slots holds. Call it on the game thread, for example from hf->on_game_thread. */
+/* Draw the weapon in one of your slots. slot_name is the slot's .name.
+ * EIF_SLOT_OK: EIF accepted the request. EIF_SLOT_NOT_READY: try again later. EIF_SLOT_REFUSED: it cannot be drawn now,
+ * for example because the slot is empty.
+ * Call it from a function you gave to hf->on_game_thread. */
 static inline EifSlotResult eif_draw(const HfApi* hf, HfMod* mod, const char* slot_name)
 {
     return hf && hf->version >= EIF_MINIMUM_SDK_VERSION &&
@@ -77,7 +94,8 @@ static void eif_client_register(HfMod* mod, HfEvent event, void* user)
     (void)user;
     if (!query || !query(eif_client_hf, mod, &request, &binding) ||
         !binding.register_slots || !binding.draw) {
-        eif_client_log(mod, "BOOT query unavailable");
+        eif_client_log(mod, "No slots were added: EIF's slot interface is unavailable. Check Extended Inventory "
+            "Framework or Extended Utility Belt, then restart the game.");
         return;
     }
     status = binding.register_slots(&eif_client_slots);
@@ -109,7 +127,7 @@ static inline int eif_add_slots(const HfApi* hf, HfMod* mod, const EifSlot* slot
     return hf->on(mod, HF_EVENT_GAME_LOADED, eif_client_register, NULL);
 }
 
-/* For mods with their own hellforge_mod_init: call this from it. */
+/* For mods with their own hellforge_mod_init: call this from it. 0 means EIF will be asked once every mod has loaded. */
 #define EIF_ADD_SLOTS(hf, mod, list) \
     eif_add_slots(hf, mod, list, (uint32_t)(sizeof(list) / sizeof((list)[0])), (uint32_t)sizeof((list)[0]))
 

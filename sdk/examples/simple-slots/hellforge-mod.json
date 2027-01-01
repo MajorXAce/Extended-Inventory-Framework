@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "yourname.simple-slots",
+  "name": "My Extra Slots",
+  "version": "0.1.0",
+  "description": "Adds extra weapon slots. Requires Extended Inventory Framework or Extended Utility Belt.",
+  "gameplay": true,
+  "code": {
+    "dll": "simple_slots.dll",
+    "sdk": 20
+  }
+}
